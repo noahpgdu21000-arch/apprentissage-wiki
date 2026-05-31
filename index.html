@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apprentissage — OSINT · Informatique · Code</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg-elev: #161922;
+    --bg-elev-2: #1d2130;
+    --border: #2a2f3d;
+    --text: #e6e8ee;
+    --text-dim: #9aa0ae;
+    --text-faint: #6b7280;
+    --accent: #7c9cff;
+    --accent-soft: #2c3a6b;
+    --code-bg: #0a0c12;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --info: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    height: 100%;
+  }
+  body {
+    display: flex;
+    min-height: 100vh;
+  }
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  input, textarea, select {
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 120px;
+    font-family: inherit;
+  }
+  textarea.mono {
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Menlo, monospace;
+    font-size: 13px;
+  }
+
+  /* Sidebar */
+  #sidebar {
+    width: 280px;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  #sidebar h1 {
+    font-size: 16px;
+    margin: 0 0 4px 0;
+    color: var(--text);
+    letter-spacing: 0.2px;
+  }
+  #sidebar .subtitle {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+  .nav-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+  }
+  .nav-item:hover { background: var(--bg-elev-2); color: var(--text); }
+  .nav-item.active {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  .nav-domain {
+    margin-top: 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+    padding: 4px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .nav-sub {
+    padding-left: 22px;
+    font-size: 13px;
+  }
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .icon-btn:hover { background: var(--bg-elev-2); color: var(--text); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-footer button {
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    text-align: left;
+  }
+  .sidebar-footer button:hover { color: var(--text); border-color: var(--accent); }
+
+  /* Main */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  #topbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elev);
+    flex-wrap: wrap;
+  }
+  #search {
+    flex: 1;
+    min-width: 200px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  #content {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+  }
+  .menu-toggle {
+    display: none;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+
+  /* Dashboard */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .stat-card .label {
+    color: var(--text-faint);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stat-card .value {
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .stat-card .sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .progress-bar {
+    background: var(--bg-elev-2);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-bar > div {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+  .domain-overview {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .domain-overview h3 {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+  }
+  .status-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .status-row span {
+    color: var(--text-dim);
+  }
+  .status-row b {
+    color: var(--text);
+  }
+
+  /* Fiches list */
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .list-header h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0d1119;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-weight: 600;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary {
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+  }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.08); border-color: var(--danger); }
+
+  .fiches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .fiche-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fiche-card:hover { border-color: var(--accent); }
+  .fiche-card h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .fiche-meta {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .badge.level-debutant { color: var(--success); border-color: rgba(74,222,128,0.3); }
+  .badge.level-intermediaire { color: var(--warning); border-color: rgba(251,191,36,0.3); }
+  .badge.level-avance { color: var(--danger); border-color: rgba(248,113,113,0.3); }
+  .badge.status-a-apprendre { color: var(--text-faint); }
+  .badge.status-en-cours { color: var(--info); border-color: rgba(96,165,250,0.3); }
+  .badge.status-maitrise { color: var(--success); border-color: rgba(74,222,128,0.3); }
+  .tag {
+    background: var(--accent-soft);
+    color: var(--text);
+    border: none;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .fiche-snippet {
+    color: var(--text-dim);
+    font-size: 13px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .empty {
+    text-align: center;
+    color: var(--text-faint);
+    padding: 40px 20px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+  }
+
+  /* Fiche detail */
+  .fiche-detail {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .fiche-detail .back {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    padding: 4px 0;
+  }
+  .fiche-detail h1 {
+    font-size: 26px;
+    margin: 0 0 8px 0;
+  }
+  .actions-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .render {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    line-height: 1.7;
+  }
+  .render h1 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .render h2 { font-size: 18px; }
+  .render h3 { font-size: 16px; color: var(--text-dim); }
+  .render code {
+    background: var(--code-bg);
+    color: #c0d6ff;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Menlo, monospace;
+    font-size: 13px;
+  }
+  .render pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    overflow-x: auto;
+  }
+  .render pre code {
+    background: transparent;
+    padding: 0;
+    color: #d6e4ff;
+    font-size: 13px;
+  }
+  .render ul, .render ol { padding-left: 22px; }
+  .render a { color: var(--accent); }
+  .render blockquote {
+    border-left: 3px solid var(--accent);
+    margin: 10px 0;
+    padding: 4px 12px;
+    color: var(--text-dim);
+    background: var(--bg-elev-2);
+  }
+  .render hr { border: 0; border-top: 1px solid var(--border); }
+
+  /* Editor */
+  .editor {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .editor label {
+    font-size: 12px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    display: block;
+  }
+  .editor .field { display: flex; flex-direction: column; }
+  .editor .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .editor .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .help {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-top: 4px;
+  }
+
+  /* Flashcards */
+  .flashcards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .flashcard-row {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .flashcard-row .q { font-weight: 600; margin-bottom: 4px; }
+  .flashcard-row .a { color: var(--text-dim); font-size: 13px; }
+  .flashcard-row .row-actions { margin-top: 8px; display: flex; gap: 6px; }
+
+  /* Review */
+  .review-stage {
+    max-width: 600px;
+    margin: 40px auto;
+    text-align: center;
+  }
+  .review-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 36px 24px;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    text-align: left;
+    margin: 20px 0;
+    white-space: pre-wrap;
+  }
+  .review-progress {
+    font-size: 13px;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+  .review-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .review-filter {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 14px 0; }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 200;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Read-only / lock mode */
+  body.readonly .editor-only { display: none !important; }
+  #lock-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  #lock-indicator:hover { border-color: var(--accent); color: var(--text); }
+  body:not(.readonly) #lock-indicator {
+    border-color: var(--success);
+    color: var(--success);
+    background: rgba(74, 222, 128, 0.08);
+  }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    #sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      transform: translateX(-100%);
+      z-index: 50;
+      transition: transform 0.2s;
+      width: 260px;
+    }
+    #sidebar.open { transform: translateX(0); }
+    .menu-toggle { display: block; }
+    #content { padding: 16px; }
+    .editor .row, .editor .row-2 { grid-template-columns: 1fr; }
+    .tabs { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div>
+    <h1>Apprentissage</h1>
+    <div class="subtitle">OSINT · Informatique · Code</div>
+  </div>
+
+  <button class="nav-item" data-view="dashboard">📊 Tableau de bord</button>
+  <button class="nav-item" data-view="all-fiches">📚 Toutes les fiches</button>
+  <button class="nav-item" data-view="flashcards">🎴 Flashcards</button>
+  <button class="nav-item" data-view="review">🔄 Réviser</button>
+
+  <div id="domains-nav"></div>
+
+  <div class="sidebar-footer">
+    <button id="lock-indicator" title="Déverrouiller pour éditer">🔒 Lecture seule</button>
+    <button id="btn-export">⬇️ Exporter (JSON)</button>
+    <button id="btn-import" class="editor-only">⬆️ Importer (JSON)</button>
+    <input type="file" id="file-import" accept="application/json" style="display:none" />
+    <button id="btn-reset" class="editor-only">🗑️ Réinitialiser</button>
+  </div>
+</aside>
+
+<div id="main">
+  <div id="topbar">
+    <button class="menu-toggle" id="menu-toggle">☰</button>
+    <input id="search" type="text" placeholder="🔍 Rechercher dans les fiches (titre, tag, contenu)…" />
+  </div>
+  <div id="content"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+//  READ-ONLY / UNLOCK
+// ============================================================
+// SHA-256 hash of the edit password. Replace this line and the password
+// is changed — anyone seeing this hash cannot recover the password without
+// brute-forcing SHA-256, which is infeasible for a strong password.
+const EDIT_PASSWORD_HASH = 'a8db662cccc3ef343d04c89d76ab7f4536ce2726e0d39597c49bdc50fb42abc2';
+const UNLOCK_FLAG_KEY = 'apprentissage_unlocked_v1';
+
+// When publishing, the publish script replaces `null` below with the
+// JSON state object. Visitors then see the embedded data instead of an
+// empty app. Locally (file://), leave this as null.
+const EMBEDDED_DATA = null;
+
+let isReadOnly = !(localStorage.getItem(UNLOCK_FLAG_KEY) === 'yes');
+
+async function sha256Hex(str) {
+  const bytes = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function promptUnlock() {
+  const pwd = prompt('Mot de passe pour activer le mode édition :');
+  if (!pwd) return;
+  const hash = await sha256Hex(pwd);
+  if (hash !== EDIT_PASSWORD_HASH) {
+    alert('Mot de passe incorrect.');
+    return;
+  }
+  isReadOnly = false;
+  localStorage.setItem(UNLOCK_FLAG_KEY, 'yes');
+  document.body.classList.remove('readonly');
+  state = loadState();
+  updateLockIndicator();
+  render();
+  toast('Mode édition activé.');
+}
+
+function lockBack() {
+  isReadOnly = true;
+  localStorage.removeItem(UNLOCK_FLAG_KEY);
+  document.body.classList.add('readonly');
+  state = loadState();
+  updateLockIndicator();
+  render();
+  toast('Mode lecture seule.');
+}
+
+function updateLockIndicator() {
+  const el = document.getElementById('lock-indicator');
+  if (!el) return;
+  if (isReadOnly) {
+    el.textContent = '🔒 Lecture seule';
+    el.title = 'Cliquer pour déverrouiller l\'édition';
+  } else {
+    el.textContent = '✏️ Édition activée — verrouiller';
+    el.title = 'Cliquer pour repasser en lecture seule';
+  }
+}
+
+// ============================================================
+//  STATE / PERSISTENCE
+// ============================================================
+const STORAGE_KEY = 'apprentissage_app_v1';
+
+const DEFAULT_STATE = {
+  domains: {
+    osint: {
+      name: 'OSINT',
+      icon: '🔍',
+      subcategories: ['Recherche de personnes', 'Réseaux sociaux', 'Géolocalisation', 'Outils', 'Méthodologie']
+    },
+    informatique: {
+      name: 'Informatique',
+      icon: '💻',
+      subcategories: ['Réseaux', 'Systèmes', 'Sécurité', 'Concepts généraux']
+    },
+    code: {
+      name: 'Code / Programmation',
+      icon: '⌨️',
+      subcategories: ['Python', 'JavaScript', 'Algorithmes', 'Projets']
+    }
+  },
+  fiches: [],
+  flashcards: []
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    // Published version with EMBEDDED_DATA:
+    //   - unlocked owner → prefer their localStorage working copy
+    //   - read-only visitor → always show EMBEDDED_DATA (ignore their localStorage)
+    if (EMBEDDED_DATA) {
+      if (!isReadOnly) {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return Object.assign(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+      }
+      return Object.assign(structuredClone(DEFAULT_STATE), structuredClone(EMBEDDED_DATA));
+    }
+    // Local working file (no EMBEDDED_DATA): always use localStorage
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    return Object.assign(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+  } catch (e) {
+    console.error('Erreur de chargement', e);
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+function saveState() {
+  if (isReadOnly) return; // never pollute visitors' localStorage
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ============================================================
+//  ROUTING / VIEW STATE
+// ============================================================
+let currentView = 'dashboard';
+let currentDomain = null;     // for filtering fiches
+let currentSubcat = null;
+let currentSearch = '';
+let selectedFicheId = null;
+let editingFiche = null;      // object being edited (null = not editing)
+let editingFlashcard = null;
+
+// Review state
+let reviewQueue = [];
+let reviewIndex = 0;
+let reviewShowAnswer = false;
+let reviewScope = 'all'; // 'all', 'a-revoir', or domain key
+
+// ============================================================
+//  MARKDOWN-LIKE RENDERER
+// ============================================================
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function renderMarkdown(src) {
+  if (!src) return '';
+  // Extract fenced code blocks first
+  const blocks = [];
+  src = src.replace(/```([\w-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = blocks.length;
+    blocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`);
+    return ` BLOCK${idx} `;
+  });
+
+  // Escape rest
+  let html = escapeHtml(src);
+
+  // Headers
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+  // Horizontal rule
+  html = html.replace(/^---+$/gm, '<hr>');
+
+  // Blockquote
+  html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+
+  // Bold / Italic
+  html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/(^|[^\*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+
+  // Inline code
+  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+  // Links [text](url)
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+  // Lists (- or *)
+  html = html.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g, (m, pre, block) => {
+    const items = block.trim().split('\n').map(l => l.replace(/^[-*] /, '')).map(l => `<li>${l}</li>`).join('');
+    return pre + `<ul>${items}</ul>`;
+  });
+  // Ordered lists
+  html = html.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g, (m, pre, block) => {
+    const items = block.trim().split('\n').map(l => l.replace(/^\d+\. /, '')).map(l => `<li>${l}</li>`).join('');
+    return pre + `<ol>${items}</ol>`;
+  });
+
+  // Paragraphs : double newlines = paragraph break
+  html = html.split(/\n{2,}/).map(p => {
+    if (/^\s*<(h\d|ul|ol|pre|blockquote|hr)/.test(p)) return p;
+    return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+  }).join('\n');
+
+  // Reinsert code blocks
+  html = html.replace(/ BLOCK(\d+) /g, (_, i) => blocks[parseInt(i, 10)]);
+
+  return html;
+}
+
+// ============================================================
+//  RENDERING — SIDEBAR
+// ============================================================
+function renderSidebar() {
+  // Top nav-items active state
+  document.querySelectorAll('#sidebar .nav-item[data-view]').forEach(b => {
+    b.classList.toggle('active',
+      b.dataset.view === currentView ||
+      (currentView === 'fiche-detail' && b.dataset.view === 'all-fiches' && !currentDomain) ||
+      (currentView === 'fiche-edit' && b.dataset.view === 'all-fiches' && !currentDomain)
+    );
+  });
+
+  const container = document.getElementById('domains-nav');
+  container.innerHTML = '';
+
+  Object.entries(state.domains).forEach(([key, dom]) => {
+    const section = document.createElement('div');
+    section.className = 'nav-section';
+
+    const header = document.createElement('div');
+    header.className = 'nav-domain';
+    header.innerHTML = `<span>${dom.icon} ${escapeHtml(dom.name)}</span>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'icon-btn editor-only';
+    addBtn.textContent = '+';
+    addBtn.title = 'Ajouter une sous-catégorie';
+    addBtn.onclick = () => addSubcategory(key);
+    header.appendChild(addBtn);
+    section.appendChild(header);
+
+    // Domain root link
+    const allBtn = document.createElement('button');
+    allBtn.className = 'nav-item' + (currentView === 'domain' && currentDomain === key && !currentSubcat ? ' active' : '');
+    allBtn.textContent = '• Tout';
+    allBtn.onclick = () => navigateDomain(key, null);
+    section.appendChild(allBtn);
+
+    dom.subcategories.forEach(sub => {
+      const wrapper = document.createElement('div');
+      wrapper.style.display = 'flex';
+      wrapper.style.alignItems = 'center';
+
+      const b = document.createElement('button');
+      b.className = 'nav-item nav-sub' + (currentView === 'domain' && currentDomain === key && currentSubcat === sub ? ' active' : '');
+      b.textContent = sub;
+      b.onclick = () => navigateDomain(key, sub);
+      b.style.flex = '1';
+      wrapper.appendChild(b);
+
+      const del = document.createElement('button');
+      del.className = 'icon-btn editor-only';
+      del.textContent = '×';
+      del.title = 'Supprimer cette sous-catégorie';
+      del.onclick = (e) => { e.stopPropagation(); removeSubcategory(key, sub); };
+      wrapper.appendChild(del);
+
+      section.appendChild(wrapper);
+    });
+
+    container.appendChild(section);
+  });
+}
+
+function navigateDomain(domain, subcat) {
+  currentView = 'domain';
+  currentDomain = domain;
+  currentSubcat = subcat;
+  selectedFicheId = null;
+  editingFiche = null;
+  closeSidebar();
+  render();
+}
+
+function addSubcategory(domainKey) {
+  if (isReadOnly) return;
+  const name = prompt('Nom de la nouvelle sous-catégorie :');
+  if (!name || !name.trim()) return;
+  const clean = name.trim();
+  if (state.domains[domainKey].subcategories.includes(clean)) {
+    toast('Cette sous-catégorie existe déjà.');
+    return;
+  }
+  state.domains[domainKey].subcategories.push(clean);
+  saveState();
+  renderSidebar();
+}
+
+function removeSubcategory(domainKey, sub) {
+  if (isReadOnly) return;
+  const count = state.fiches.filter(f => f.domain === domainKey && f.subcategory === sub).length;
+  const msg = count > 0
+    ? `Supprimer "${sub}" ? ${count} fiche(s) seront déplacées vers "Tout".`
+    : `Supprimer la sous-catégorie "${sub}" ?`;
+  if (!confirm(msg)) return;
+  state.domains[domainKey].subcategories = state.domains[domainKey].subcategories.filter(s => s !== sub);
+  state.fiches.forEach(f => {
+    if (f.domain === domainKey && f.subcategory === sub) f.subcategory = '';
+  });
+  saveState();
+  if (currentDomain === domainKey && currentSubcat === sub) currentSubcat = null;
+  render();
+}
+
+// ============================================================
+//  MAIN RENDER
+// ============================================================
+function render() {
+  renderSidebar();
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+
+  switch (currentView) {
+    case 'dashboard': content.appendChild(renderDashboard()); break;
+    case 'all-fiches': content.appendChild(renderFichesList(null, null)); break;
+    case 'domain': content.appendChild(renderFichesList(currentDomain, currentSubcat)); break;
+    case 'fiche-detail': content.appendChild(renderFicheDetail()); break;
+    case 'fiche-edit': content.appendChild(renderFicheEditor()); break;
+    case 'flashcards': content.appendChild(renderFlashcards()); break;
+    case 'flashcard-edit': content.appendChild(renderFlashcardEditor()); break;
+    case 'review': content.appendChild(renderReview()); break;
+  }
+}
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const wrap = document.createElement('div');
+
+  const header = document.createElement('div');
+  header.className = 'list-header';
+  header.innerHTML = '<h2>Tableau de bord</h2>';
+  wrap.appendChild(header);
+
+  const total = state.fiches.length;
+  const byStatus = {
+    'a-apprendre': state.fiches.filter(f => f.status === 'a-apprendre').length,
+    'en-cours': state.fiches.filter(f => f.status === 'en-cours').length,
+    'maitrise': state.fiches.filter(f => f.status === 'maitrise').length
+  };
+  const pct = total ? Math.round((byStatus.maitrise / total) * 100) : 0;
+  const totalFlashcards = state.flashcards.length;
+  const toReview = state.flashcards.filter(f => f.status === 'a-revoir' || !f.status).length;
+
+  const grid = document.createElement('div');
+  grid.className = 'stats-grid';
+  grid.innerHTML = `
+    <div class="stat-card">
+      <div class="label">Total fiches</div>
+      <div class="value">${total}</div>
+      <div class="sub">${Object.keys(state.domains).length} domaines</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Maîtrisées</div>
+      <div class="value" style="color:var(--success)">${byStatus.maitrise}</div>
+      <div class="progress-bar"><div style="width:${pct}%"></div></div>
+      <div class="sub">${pct}% de progression</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">En cours</div>
+      <div class="value" style="color:var(--info)">${byStatus['en-cours']}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">À apprendre</div>
+      <div class="value" style="color:var(--text-dim)">${byStatus['a-apprendre']}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Flashcards</div>
+      <div class="value">${totalFlashcards}</div>
+      <div class="sub">${toReview} à revoir</div>
+    </div>
+  `;
+  wrap.appendChild(grid);
+
+  // Per-domain breakdown
+  Object.entries(state.domains).forEach(([key, dom]) => {
+    const fiches = state.fiches.filter(f => f.domain === key);
+    if (fiches.length === 0 && total === 0) return;
+    const dCard = document.createElement('div');
+    dCard.className = 'domain-overview';
+    const s = {
+      'a-apprendre': fiches.filter(f => f.status === 'a-apprendre').length,
+      'en-cours': fiches.filter(f => f.status === 'en-cours').length,
+      'maitrise': fiches.filter(f => f.status === 'maitrise').length
+    };
+    const dpct = fiches.length ? Math.round((s.maitrise / fiches.length) * 100) : 0;
+    dCard.innerHTML = `
+      <h3>${dom.icon} ${escapeHtml(dom.name)} <span style="color:var(--text-faint);font-weight:normal;font-size:13px;">— ${fiches.length} fiche(s)</span></h3>
+      <div class="status-row">
+        <span>À apprendre : <b>${s['a-apprendre']}</b></span>
+        <span>En cours : <b style="color:var(--info)">${s['en-cours']}</b></span>
+        <span>Maîtrisées : <b style="color:var(--success)">${s.maitrise}</b></span>
+      </div>
+      <div class="progress-bar"><div style="width:${dpct}%"></div></div>
+    `;
+    dCard.style.cursor = 'pointer';
+    dCard.onclick = () => navigateDomain(key, null);
+    wrap.appendChild(dCard);
+  });
+
+  if (total === 0) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = `Aucune fiche pour l'instant.<br><br>Choisis un domaine dans la barre latérale puis clique sur <b>+ Nouvelle fiche</b> pour commencer.`;
+    wrap.appendChild(e);
+  }
+
+  return wrap;
+}
+
+// ============================================================
+//  FICHES LIST
+// ============================================================
+function getFilteredFiches(domain, subcat) {
+  const q = currentSearch.trim().toLowerCase();
+  return state.fiches.filter(f => {
+    if (domain && f.domain !== domain) return false;
+    if (subcat && f.subcategory !== subcat) return false;
+    if (!q) return true;
+    return (
+      (f.title || '').toLowerCase().includes(q) ||
+      (f.body || '').toLowerCase().includes(q) ||
+      (f.tags || []).some(t => t.toLowerCase().includes(q))
+    );
+  }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+function renderFichesList(domain, subcat) {
+  const wrap = document.createElement('div');
+
+  let title = 'Toutes les fiches';
+  if (domain) {
+    title = state.domains[domain].name;
+    if (subcat) title += ' › ' + subcat;
+  }
+  if (currentSearch) title += ` (filtré : "${currentSearch}")`;
+
+  const header = document.createElement('div');
+  header.className = 'list-header';
+  const h2 = document.createElement('h2');
+  h2.textContent = title;
+  header.appendChild(h2);
+
+  const newBtn = document.createElement('button');
+  newBtn.className = 'btn-primary editor-only';
+  newBtn.textContent = '+ Nouvelle fiche';
+  newBtn.onclick = () => openFicheEditor(null, domain || 'osint', subcat || '');
+  header.appendChild(newBtn);
+
+  wrap.appendChild(header);
+
+  const fiches = getFilteredFiches(domain, subcat);
+  if (fiches.length === 0) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = currentSearch
+      ? 'Aucune fiche ne correspond à ta recherche.'
+      : 'Aucune fiche ici. Clique sur "+ Nouvelle fiche" pour en créer une.';
+    wrap.appendChild(e);
+    return wrap;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'fiches-grid';
+  fiches.forEach(f => grid.appendChild(renderFicheCard(f)));
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function renderFicheCard(f) {
+  const card = document.createElement('div');
+  card.className = 'fiche-card';
+  card.onclick = () => { selectedFicheId = f.id; currentView = 'fiche-detail'; render(); };
+
+  const title = document.createElement('h3');
+  title.textContent = f.title || '(Sans titre)';
+  card.appendChild(title);
+
+  const meta = document.createElement('div');
+  meta.className = 'fiche-meta';
+  const domName = state.domains[f.domain]?.name || f.domain;
+  meta.innerHTML = `
+    <span class="badge">${escapeHtml(domName)}${f.subcategory ? ' › ' + escapeHtml(f.subcategory) : ''}</span>
+    <span class="badge level-${f.level || 'debutant'}">${labelLevel(f.level)}</span>
+    <span class="badge status-${f.status || 'a-apprendre'}">${labelStatus(f.status)}</span>
+  `;
+  card.appendChild(meta);
+
+  if (f.tags && f.tags.length > 0) {
+    const tagsRow = document.createElement('div');
+    tagsRow.className = 'fiche-meta';
+    f.tags.forEach(t => {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = '#' + t;
+      tagsRow.appendChild(tag);
+    });
+    card.appendChild(tagsRow);
+  }
+
+  if (f.body) {
+    const snippet = document.createElement('div');
+    snippet.className = 'fiche-snippet';
+    snippet.textContent = f.body.replace(/[#*`>\-]/g, '').slice(0, 200);
+    card.appendChild(snippet);
+  }
+  return card;
+}
+
+function labelLevel(l) {
+  return { 'debutant': 'Débutant', 'intermediaire': 'Intermédiaire', 'avance': 'Avancé' }[l] || 'Débutant';
+}
+function labelStatus(s) {
+  return { 'a-apprendre': 'À apprendre', 'en-cours': 'En cours', 'maitrise': 'Maîtrisé' }[s] || 'À apprendre';
+}
+
+// ============================================================
+//  FICHE DETAIL
+// ============================================================
+function renderFicheDetail() {
+  const f = state.fiches.find(x => x.id === selectedFicheId);
+  if (!f) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'Fiche introuvable.';
+    return e;
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'fiche-detail';
+
+  const back = document.createElement('button');
+  back.className = 'back';
+  back.textContent = '← Retour';
+  back.onclick = () => { currentView = currentDomain ? 'domain' : 'all-fiches'; render(); };
+  wrap.appendChild(back);
+
+  const h1 = document.createElement('h1');
+  h1.textContent = f.title || '(Sans titre)';
+  wrap.appendChild(h1);
+
+  const meta = document.createElement('div');
+  meta.className = 'fiche-meta';
+  const domName = state.domains[f.domain]?.name || f.domain;
+  meta.innerHTML = `
+    <span class="badge">${escapeHtml(domName)}${f.subcategory ? ' › ' + escapeHtml(f.subcategory) : ''}</span>
+    <span class="badge level-${f.level || 'debutant'}">${labelLevel(f.level)}</span>
+    <span class="badge status-${f.status || 'a-apprendre'}">${labelStatus(f.status)}</span>
+  `;
+  wrap.appendChild(meta);
+
+  if (f.tags && f.tags.length) {
+    const tags = document.createElement('div');
+    tags.className = 'fiche-meta';
+    tags.style.marginTop = '8px';
+    f.tags.forEach(t => {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = '#' + t;
+      tags.appendChild(tag);
+    });
+    wrap.appendChild(tags);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'actions-row';
+  actions.innerHTML = `
+    <button class="btn-primary editor-only" id="edit-fiche">✏️ Modifier</button>
+    <select class="editor-only" id="quick-status">
+      <option value="a-apprendre" ${f.status === 'a-apprendre' ? 'selected' : ''}>À apprendre</option>
+      <option value="en-cours" ${f.status === 'en-cours' ? 'selected' : ''}>En cours</option>
+      <option value="maitrise" ${f.status === 'maitrise' ? 'selected' : ''}>Maîtrisé</option>
+    </select>
+    <button class="btn-danger editor-only" id="delete-fiche">🗑️ Supprimer</button>
+  `;
+  actions.querySelector('#edit-fiche').onclick = () => openFicheEditor(f.id);
+  actions.querySelector('#delete-fiche').onclick = () => {
+    if (confirm('Supprimer cette fiche ?')) {
+      state.fiches = state.fiches.filter(x => x.id !== f.id);
+      saveState();
+      currentView = currentDomain ? 'domain' : 'all-fiches';
+      selectedFicheId = null;
+      render();
+      toast('Fiche supprimée.');
+    }
+  };
+  actions.querySelector('#quick-status').onchange = (e) => {
+    f.status = e.target.value;
+    f.updatedAt = Date.now();
+    saveState();
+    render();
+  };
+  wrap.appendChild(actions);
+
+  const body = document.createElement('div');
+  body.className = 'render';
+  body.innerHTML = renderMarkdown(f.body || '*(fiche vide — clique sur Modifier pour la remplir)*');
+  wrap.appendChild(body);
+
+  return wrap;
+}
+
+// ============================================================
+//  FICHE EDITOR
+// ============================================================
+function openFicheEditor(id, defaultDomain, defaultSubcat) {
+  if (id) {
+    const f = state.fiches.find(x => x.id === id);
+    editingFiche = structuredClone(f);
+  } else {
+    editingFiche = {
+      id: null,
+      domain: defaultDomain || 'osint',
+      subcategory: defaultSubcat || '',
+      title: '',
+      tags: [],
+      body: '',
+      level: 'debutant',
+      status: 'a-apprendre'
+    };
+  }
+  currentView = 'fiche-edit';
+  render();
+}
+
+function renderFicheEditor() {
+  const f = editingFiche;
+  const wrap = document.createElement('div');
+  wrap.className = 'editor';
+
+  const back = document.createElement('button');
+  back.className = 'back';
+  back.style.background = 'transparent';
+  back.style.border = 'none';
+  back.style.color = 'var(--text-dim)';
+  back.style.padding = '4px 0';
+  back.textContent = '← Annuler';
+  back.onclick = () => {
+    editingFiche = null;
+    currentView = f.id ? 'fiche-detail' : (currentDomain ? 'domain' : 'all-fiches');
+    if (!f.id) selectedFicheId = null;
+    render();
+  };
+  wrap.appendChild(back);
+
+  const h2 = document.createElement('h2');
+  h2.textContent = f.id ? 'Modifier la fiche' : 'Nouvelle fiche';
+  h2.style.margin = '0 0 6px 0';
+  wrap.appendChild(h2);
+
+  // Title
+  const titleField = document.createElement('div');
+  titleField.className = 'field';
+  titleField.innerHTML = '<label>Titre</label>';
+  const titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.value = f.title || '';
+  titleInput.oninput = e => f.title = e.target.value;
+  titleField.appendChild(titleInput);
+  wrap.appendChild(titleField);
+
+  // Domain + subcat + level + status
+  const row = document.createElement('div');
+  row.className = 'row-2';
+
+  const domField = document.createElement('div');
+  domField.className = 'field';
+  domField.innerHTML = '<label>Domaine</label>';
+  const domSel = document.createElement('select');
+  Object.entries(state.domains).forEach(([k, d]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = d.name;
+    if (f.domain === k) o.selected = true;
+    domSel.appendChild(o);
+  });
+  domSel.onchange = e => {
+    f.domain = e.target.value;
+    f.subcategory = '';
+    render();
+  };
+  domField.appendChild(domSel);
+  row.appendChild(domField);
+
+  const subField = document.createElement('div');
+  subField.className = 'field';
+  subField.innerHTML = '<label>Sous-catégorie</label>';
+  const subSel = document.createElement('select');
+  const noneOpt = document.createElement('option');
+  noneOpt.value = ''; noneOpt.textContent = '(aucune)';
+  subSel.appendChild(noneOpt);
+  state.domains[f.domain].subcategories.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    if (f.subcategory === s) o.selected = true;
+    subSel.appendChild(o);
+  });
+  subSel.onchange = e => f.subcategory = e.target.value;
+  subField.appendChild(subSel);
+  row.appendChild(subField);
+
+  wrap.appendChild(row);
+
+  const row2 = document.createElement('div');
+  row2.className = 'row-2';
+
+  const lvlField = document.createElement('div');
+  lvlField.className = 'field';
+  lvlField.innerHTML = '<label>Niveau</label>';
+  const lvlSel = document.createElement('select');
+  ['debutant', 'intermediaire', 'avance'].forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = labelLevel(v);
+    if (f.level === v) o.selected = true;
+    lvlSel.appendChild(o);
+  });
+  lvlSel.onchange = e => f.level = e.target.value;
+  lvlField.appendChild(lvlSel);
+  row2.appendChild(lvlField);
+
+  const stField = document.createElement('div');
+  stField.className = 'field';
+  stField.innerHTML = '<label>Statut</label>';
+  const stSel = document.createElement('select');
+  ['a-apprendre', 'en-cours', 'maitrise'].forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = labelStatus(v);
+    if (f.status === v) o.selected = true;
+    stSel.appendChild(o);
+  });
+  stSel.onchange = e => f.status = e.target.value;
+  stField.appendChild(stSel);
+  row2.appendChild(stField);
+
+  wrap.appendChild(row2);
+
+  // Tags
+  const tagField = document.createElement('div');
+  tagField.className = 'field';
+  tagField.innerHTML = '<label>Tags (séparés par des virgules)</label>';
+  const tagInput = document.createElement('input');
+  tagInput.type = 'text';
+  tagInput.value = (f.tags || []).join(', ');
+  tagInput.oninput = e => {
+    f.tags = e.target.value.split(',').map(t => t.trim()).filter(Boolean);
+  };
+  tagField.appendChild(tagInput);
+  wrap.appendChild(tagField);
+
+  // Body
+  const bodyField = document.createElement('div');
+  bodyField.className = 'field';
+  bodyField.innerHTML = '<label>Contenu</label>';
+  const bodyArea = document.createElement('textarea');
+  bodyArea.className = 'mono';
+  bodyArea.style.minHeight = '300px';
+  bodyArea.value = f.body || '';
+  bodyArea.oninput = e => f.body = e.target.value;
+  bodyField.appendChild(bodyArea);
+  const help = document.createElement('div');
+  help.className = 'help';
+  help.innerHTML = 'Mise en forme : <code># Titre</code>, <code>## Sous-titre</code>, <code>**gras**</code>, <code>*italique*</code>, <code>`code`</code>, <code>- liste</code>, <code>1. liste</code>, <code>&gt; citation</code>, <code>[lien](url)</code>, et blocs de code avec <code>```</code>.';
+  bodyField.appendChild(help);
+  wrap.appendChild(bodyField);
+
+  // Live preview
+  const previewLabel = document.createElement('label');
+  previewLabel.textContent = 'Aperçu';
+  wrap.appendChild(previewLabel);
+  const preview = document.createElement('div');
+  preview.className = 'render';
+  preview.innerHTML = renderMarkdown(f.body || '');
+  wrap.appendChild(preview);
+
+  bodyArea.addEventListener('input', () => {
+    preview.innerHTML = renderMarkdown(f.body || '');
+  });
+
+  // Save row
+  const saveRow = document.createElement('div');
+  saveRow.className = 'actions-row';
+  const saveBtn = document.createElement('button');
+  saveBtn.className = 'btn-primary';
+  saveBtn.textContent = '💾 Enregistrer';
+  saveBtn.onclick = () => {
+    if (!f.title.trim()) { toast('Le titre est requis.'); return; }
+    f.updatedAt = Date.now();
+    if (!f.id) {
+      f.id = uid();
+      f.createdAt = Date.now();
+      state.fiches.push(f);
+    } else {
+      const idx = state.fiches.findIndex(x => x.id === f.id);
+      state.fiches[idx] = f;
+    }
+    saveState();
+    selectedFicheId = f.id;
+    editingFiche = null;
+    currentView = 'fiche-detail';
+    render();
+    toast('Fiche enregistrée.');
+  };
+  saveRow.appendChild(saveBtn);
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn-secondary';
+  cancelBtn.textContent = 'Annuler';
+  cancelBtn.onclick = () => {
+    editingFiche = null;
+    currentView = f.id ? 'fiche-detail' : (currentDomain ? 'domain' : 'all-fiches');
+    if (!f.id) selectedFicheId = null;
+    render();
+  };
+  saveRow.appendChild(cancelBtn);
+  wrap.appendChild(saveRow);
+
+  return wrap;
+}
+
+// ============================================================
+//  FLASHCARDS
+// ============================================================
+function renderFlashcards() {
+  const wrap = document.createElement('div');
+
+  const header = document.createElement('div');
+  header.className = 'list-header';
+  header.innerHTML = '<h2>Flashcards</h2>';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn-primary editor-only';
+  addBtn.textContent = '+ Nouvelle flashcard';
+  addBtn.onclick = () => openFlashcardEditor(null);
+  header.appendChild(addBtn);
+  wrap.appendChild(header);
+
+  const q = currentSearch.trim().toLowerCase();
+  const cards = state.flashcards.filter(c => {
+    if (!q) return true;
+    return (c.question || '').toLowerCase().includes(q) || (c.answer || '').toLowerCase().includes(q);
+  });
+
+  if (cards.length === 0) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'Aucune flashcard pour l\'instant. Crée-en une pour réviser.';
+    wrap.appendChild(e);
+    return wrap;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'flashcards-grid';
+  cards.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'flashcard-row';
+    const domName = c.domain ? (state.domains[c.domain]?.name || c.domain) : '';
+    row.innerHTML = `
+      <div class="q">${escapeHtml(c.question || '(sans question)')}</div>
+      <div class="a">${escapeHtml((c.answer || '').slice(0, 120))}</div>
+      <div class="fiche-meta" style="margin-top:8px;">
+        ${domName ? `<span class="badge">${escapeHtml(domName)}</span>` : ''}
+        <span class="badge status-${c.status === 'su' ? 'maitrise' : 'a-apprendre'}">${c.status === 'su' ? 'Su' : 'À revoir'}</span>
+      </div>
+      <div class="row-actions">
+        <button class="btn-secondary editor-only" data-act="edit">Modifier</button>
+        <button class="btn-danger editor-only" data-act="del">Supprimer</button>
+      </div>
+    `;
+    row.querySelector('[data-act="edit"]').onclick = () => openFlashcardEditor(c.id);
+    row.querySelector('[data-act="del"]').onclick = () => {
+      if (confirm('Supprimer cette flashcard ?')) {
+        state.flashcards = state.flashcards.filter(x => x.id !== c.id);
+        saveState();
+        render();
+      }
+    };
+    grid.appendChild(row);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function openFlashcardEditor(id) {
+  if (id) {
+    editingFlashcard = structuredClone(state.flashcards.find(c => c.id === id));
+  } else {
+    editingFlashcard = { id: null, domain: '', subcategory: '', question: '', answer: '', status: 'a-revoir' };
+  }
+  currentView = 'flashcard-edit';
+  render();
+}
+
+function renderFlashcardEditor() {
+  const c = editingFlashcard;
+  const wrap = document.createElement('div');
+  wrap.className = 'editor';
+
+  const back = document.createElement('button');
+  back.className = 'back';
+  back.style.cssText = 'background:transparent;border:none;color:var(--text-dim);padding:4px 0;';
+  back.textContent = '← Annuler';
+  back.onclick = () => { editingFlashcard = null; currentView = 'flashcards'; render(); };
+  wrap.appendChild(back);
+
+  const h2 = document.createElement('h2');
+  h2.textContent = c.id ? 'Modifier la flashcard' : 'Nouvelle flashcard';
+  h2.style.margin = '0 0 6px 0';
+  wrap.appendChild(h2);
+
+  const row = document.createElement('div');
+  row.className = 'row-2';
+
+  const domField = document.createElement('div');
+  domField.className = 'field';
+  domField.innerHTML = '<label>Domaine</label>';
+  const domSel = document.createElement('select');
+  const none = document.createElement('option');
+  none.value = ''; none.textContent = '(aucun)';
+  domSel.appendChild(none);
+  Object.entries(state.domains).forEach(([k, d]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = d.name;
+    if (c.domain === k) o.selected = true;
+    domSel.appendChild(o);
+  });
+  domSel.onchange = e => { c.domain = e.target.value; render(); };
+  domField.appendChild(domSel);
+  row.appendChild(domField);
+
+  const stField = document.createElement('div');
+  stField.className = 'field';
+  stField.innerHTML = '<label>Statut</label>';
+  const stSel = document.createElement('select');
+  [['a-revoir', 'À revoir'], ['su', 'Su']].forEach(([v, l]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = l;
+    if (c.status === v) o.selected = true;
+    stSel.appendChild(o);
+  });
+  stSel.onchange = e => c.status = e.target.value;
+  stField.appendChild(stSel);
+  row.appendChild(stField);
+
+  wrap.appendChild(row);
+
+  const qField = document.createElement('div');
+  qField.className = 'field';
+  qField.innerHTML = '<label>Question</label>';
+  const qArea = document.createElement('textarea');
+  qArea.value = c.question || '';
+  qArea.oninput = e => c.question = e.target.value;
+  qField.appendChild(qArea);
+  wrap.appendChild(qField);
+
+  const aField = document.createElement('div');
+  aField.className = 'field';
+  aField.innerHTML = '<label>Réponse</label>';
+  const aArea = document.createElement('textarea');
+  aArea.value = c.answer || '';
+  aArea.oninput = e => c.answer = e.target.value;
+  aField.appendChild(aArea);
+  wrap.appendChild(aField);
+
+  const saveRow = document.createElement('div');
+  saveRow.className = 'actions-row';
+  const saveBtn = document.createElement('button');
+  saveBtn.className = 'btn-primary';
+  saveBtn.textContent = '💾 Enregistrer';
+  saveBtn.onclick = () => {
+    if (!c.question.trim()) { toast('La question est requise.'); return; }
+    if (!c.id) {
+      c.id = uid();
+      state.flashcards.push(c);
+    } else {
+      const idx = state.flashcards.findIndex(x => x.id === c.id);
+      state.flashcards[idx] = c;
+    }
+    saveState();
+    editingFlashcard = null;
+    currentView = 'flashcards';
+    render();
+    toast('Flashcard enregistrée.');
+  };
+  saveRow.appendChild(saveBtn);
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn-secondary';
+  cancelBtn.textContent = 'Annuler';
+  cancelBtn.onclick = () => { editingFlashcard = null; currentView = 'flashcards'; render(); };
+  saveRow.appendChild(cancelBtn);
+  wrap.appendChild(saveRow);
+
+  return wrap;
+}
+
+// ============================================================
+//  REVIEW MODE
+// ============================================================
+function buildReviewQueue() {
+  let cards = [...state.flashcards];
+  if (reviewScope === 'a-revoir') {
+    cards = cards.filter(c => c.status !== 'su');
+  } else if (reviewScope !== 'all' && state.domains[reviewScope]) {
+    cards = cards.filter(c => c.domain === reviewScope);
+  }
+  // shuffle
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  reviewQueue = cards;
+  reviewIndex = 0;
+  reviewShowAnswer = false;
+}
+
+function renderReview() {
+  const wrap = document.createElement('div');
+
+  const header = document.createElement('div');
+  header.className = 'list-header';
+  header.innerHTML = '<h2>Mode révision</h2>';
+  wrap.appendChild(header);
+
+  const filterRow = document.createElement('div');
+  filterRow.className = 'review-filter';
+  const sel = document.createElement('select');
+  sel.style.width = 'auto';
+  [
+    ['all', 'Toutes les flashcards'],
+    ['a-revoir', 'Seulement "à revoir"'],
+    ...Object.entries(state.domains).map(([k, d]) => [k, d.name])
+  ].forEach(([v, l]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = l;
+    if (reviewScope === v) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = e => {
+    reviewScope = e.target.value;
+    buildReviewQueue();
+    render();
+  };
+  filterRow.appendChild(sel);
+
+  const restartBtn = document.createElement('button');
+  restartBtn.className = 'btn-secondary';
+  restartBtn.textContent = '🔁 Recommencer';
+  restartBtn.onclick = () => { buildReviewQueue(); render(); };
+  filterRow.appendChild(restartBtn);
+  wrap.appendChild(filterRow);
+
+  if (reviewQueue.length === 0) buildReviewQueue();
+
+  if (reviewQueue.length === 0) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'Aucune flashcard à réviser dans ce filtre.';
+    wrap.appendChild(e);
+    return wrap;
+  }
+
+  if (reviewIndex >= reviewQueue.length) {
+    const done = document.createElement('div');
+    done.className = 'review-stage';
+    done.innerHTML = `
+      <h3>Bravo ! 🎉</h3>
+      <p>Tu as terminé la session de révision (${reviewQueue.length} carte(s)).</p>
+    `;
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Recommencer';
+    btn.onclick = () => { buildReviewQueue(); render(); };
+    done.appendChild(btn);
+    wrap.appendChild(done);
+    return wrap;
+  }
+
+  const card = reviewQueue[reviewIndex];
+
+  const stage = document.createElement('div');
+  stage.className = 'review-stage';
+  stage.innerHTML = `<div class="review-progress">Carte ${reviewIndex + 1} / ${reviewQueue.length}</div>`;
+
+  const cardDiv = document.createElement('div');
+  cardDiv.className = 'review-card';
+  cardDiv.textContent = reviewShowAnswer ? (card.answer || '(pas de réponse)') : (card.question || '(pas de question)');
+  stage.appendChild(cardDiv);
+
+  const actions = document.createElement('div');
+  actions.className = 'review-actions';
+
+  if (!reviewShowAnswer) {
+    const show = document.createElement('button');
+    show.className = 'btn-primary';
+    show.textContent = '👁️ Révéler la réponse';
+    show.onclick = () => { reviewShowAnswer = true; render(); };
+    actions.appendChild(show);
+  } else {
+    const ok = document.createElement('button');
+    ok.className = 'btn-primary';
+    ok.style.background = 'var(--success)';
+    ok.textContent = '✓ Su';
+    ok.onclick = () => markAndNext(card, 'su');
+    actions.appendChild(ok);
+
+    const ko = document.createElement('button');
+    ko.className = 'btn-secondary';
+    ko.textContent = '✗ À revoir';
+    ko.onclick = () => markAndNext(card, 'a-revoir');
+    actions.appendChild(ko);
+  }
+
+  stage.appendChild(actions);
+  wrap.appendChild(stage);
+
+  return wrap;
+}
+
+function markAndNext(card, status) {
+  const target = state.flashcards.find(c => c.id === card.id);
+  if (target) {
+    target.status = status;
+    target.lastReviewed = Date.now();
+  }
+  saveState();
+  reviewIndex++;
+  reviewShowAnswer = false;
+  render();
+}
+
+// ============================================================
+//  IMPORT / EXPORT / RESET
+// ============================================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const date = new Date().toISOString().slice(0, 10);
+  a.download = `apprentissage-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Données exportées.');
+}
+
+function importData(file) {
+  if (isReadOnly) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.domains || !data.fiches) throw new Error('Format invalide');
+      if (!confirm('Remplacer toutes les données actuelles par celles du fichier ?')) return;
+      state = Object.assign(structuredClone(DEFAULT_STATE), data);
+      saveState();
+      currentView = 'dashboard';
+      render();
+      toast('Données importées.');
+    } catch (err) {
+      alert('Fichier invalide : ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetData() {
+  if (isReadOnly) return;
+  if (!confirm('⚠️ Tout supprimer ? Cette action est irréversible. Pense à exporter d\'abord.')) return;
+  if (!confirm('Confirme une dernière fois : effacer toutes les fiches et flashcards ?')) return;
+  state = structuredClone(DEFAULT_STATE);
+  saveState();
+  currentView = 'dashboard';
+  render();
+  toast('Données réinitialisées.');
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ============================================================
+//  EVENTS / INIT
+// ============================================================
+document.querySelectorAll('#sidebar .nav-item[data-view]').forEach(btn => {
+  btn.onclick = () => {
+    currentView = btn.dataset.view;
+    currentDomain = null;
+    currentSubcat = null;
+    selectedFicheId = null;
+    editingFiche = null;
+    if (currentView === 'review') buildReviewQueue();
+    closeSidebar();
+    render();
+  };
+});
+
+document.getElementById('search').addEventListener('input', (e) => {
+  currentSearch = e.target.value;
+  if (currentView !== 'flashcards' && currentView !== 'all-fiches' && currentView !== 'domain') {
+    currentView = 'all-fiches';
+  }
+  render();
+});
+
+document.getElementById('btn-export').onclick = exportData;
+document.getElementById('btn-import').onclick = () => document.getElementById('file-import').click();
+document.getElementById('file-import').onchange = (e) => {
+  if (e.target.files[0]) importData(e.target.files[0]);
+  e.target.value = '';
+};
+document.getElementById('btn-reset').onclick = resetData;
+
+// Lock indicator
+document.getElementById('lock-indicator').onclick = () => {
+  if (isReadOnly) promptUnlock();
+  else lockBack();
+};
+if (isReadOnly) document.body.classList.add('readonly');
+updateLockIndicator();
+
+// Mobile sidebar
+const menuToggle = document.getElementById('menu-toggle');
+menuToggle.onclick = () => document.getElementById('sidebar').classList.toggle('open');
+function closeSidebar() {
+  if (window.innerWidth <= 800) document.getElementById('sidebar').classList.remove('open');
+}
+
+// Keyboard shortcuts for review mode
+document.addEventListener('keydown', (e) => {
+  if (currentView !== 'review' || reviewQueue.length === 0) return;
+  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+  if (reviewIndex >= reviewQueue.length) return;
+  const card = reviewQueue[reviewIndex];
+  if (!reviewShowAnswer && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    reviewShowAnswer = true;
+    render();
+  } else if (reviewShowAnswer) {
+    if (e.key === '1' || e.key.toLowerCase() === 'j') markAndNext(card, 'su');
+    else if (e.key === '2' || e.key.toLowerCase() === 'k') markAndNext(card, 'a-revoir');
+  }
+});
+
+render();
+</script>
+</body>
+</html>
